@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:developer' as log;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:shopping_list/data/categories.dart';
 import 'package:shopping_list/models/category.dart';
 import 'package:http/http.dart' as http;
@@ -39,9 +41,7 @@ class _NewItemScreenState extends State<NewItemScreen> {
           }));
 
       if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Item added successfully!')),
-        );
+        Fluttertoast.showToast(msg: "Item added successfully!");
 
         Navigator.of(context).pop(GroceryItem(
           id: DateTime.now().toString(),
@@ -86,6 +86,11 @@ class _NewItemScreenState extends State<NewItemScreen> {
                 children: [
                   Expanded(
                     child: TextFormField(
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(10),
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
                       decoration: InputDecoration(
                         label: Text("Quantity"),
                       ),

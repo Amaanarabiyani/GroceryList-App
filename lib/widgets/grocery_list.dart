@@ -17,6 +17,7 @@ class GroceryList extends StatefulWidget {
 class _GroceryListState extends State<GroceryList> {
   List<GroceryItem> _groceryList = [];
   var isLoading = true;
+  String? _error;
 
   void _addItem() async {
     final newItem = await Navigator.of(context).push(MaterialPageRoute(
@@ -42,7 +43,15 @@ class _GroceryListState extends State<GroceryList> {
 
       final response = await http.get(url);
       if (response.statusCode == 200) {
-        log(response.body, name: "VegeTable List");
+        log(response.body, name: "VegeTable-List");
+
+        if (response.statusCode != 200) {
+          setState(() {
+            _error = "Failed To Fetch Data";
+            isLoading = false;
+          });
+          return;
+        }
 
         if (response.body.isEmpty || response.body == "null") {
           setState(() {
@@ -70,7 +79,24 @@ class _GroceryListState extends State<GroceryList> {
         });
       }
     } catch (e) {
+      setState(() {
+        _error = "Failed to load items";
+        isLoading = false;
+      });
       log(e.toString(), name: "Error");
+    }
+  }
+
+  Future<void> _removeItem(GroceryItem item) async {
+    final url = Uri.https('app-list-57b5e-default-rtdb.firebaseio.com', 'Vegetable-List/${item.id}.json');
+
+    try {
+      await http.delete(url);
+      setState(() {
+        _groceryList.remove(item);
+      });
+    } catch (e) {
+      log('Error deleting item: $e', name: 'Delete Error');
     }
   }
 
@@ -88,10 +114,8 @@ class _GroceryListState extends State<GroceryList> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () {
-          return Future.delayed(Duration(seconds: 1), () {
-            _loadItems();
-          });
+        onRefresh: () async {
+          _loadItems();
         },
         child: Builder(
           builder: (context) {
@@ -106,6 +130,12 @@ class _GroceryListState extends State<GroceryList> {
               );
             }
 
+            if (_error != null) {
+              return Center(
+                child: Text(_error!),
+              );
+            }
+
             return ListView.builder(
               shrinkWrap: true,
               itemCount: _groceryList.length,
@@ -113,9 +143,7 @@ class _GroceryListState extends State<GroceryList> {
                 return Dismissible(
                   key: ValueKey(_groceryList[index].id),
                   onDismissed: (direction) {
-                    setState(() {
-                      _groceryList.removeAt(index);
-                    });
+                    _removeItem(_groceryList[index]);
                   },
                   background: Container(
                     color: Colors.red,
